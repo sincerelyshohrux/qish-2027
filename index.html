@@ -229,6 +229,39 @@
   body.has-bg .scene, body.has-bg .moon{display:none}
   body.has-bg h1, body.has-bg h2, body.has-bg .lead{text-shadow:0 2px 14px rgba(0,0,0,.6)}
   body.has-bg[data-screen="s-intro"] .bgshade{background:radial-gradient(ellipse at 50% 45%,rgba(8,14,36,.55),rgba(8,14,36,.15) 70%)}
+  /* ===== muzlagan oyna ===== */
+  .frost{position:fixed;inset:0;z-index:40;transition:opacity 1s ease;touch-action:none;cursor:crosshair}
+  .frost canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .frost.gone{opacity:0;pointer-events:none}
+  .frost-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;
+    color:#2b3a66;font-family:Caveat,Lora,serif;font-size:clamp(28px,6vw,44px);font-weight:700;line-height:1.2;
+    text-shadow:0 1px 0 rgba(255,255,255,.7);transition:opacity .6s;padding:0 24px;width:100%}
+  .frost-hint small{display:block;font-family:Nunito,sans-serif;font-size:15px;font-weight:700;opacity:.7;margin-top:10px}
+  .frost.touched .frost-hint{opacity:0}
+  .frost-skip{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font:inherit;font-size:14px;font-weight:700;
+    color:#2b3a66;background:rgba(255,255,255,.55);border:1px solid rgba(43,58,102,.25);border-radius:999px;padding:9px 18px;cursor:pointer}
+  body.frosted #s-intro > *{opacity:0}
+  body.frosted .toast{display:none}
+
+  /* ===== qor ustida ism ===== */
+  #snowName{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity 4s ease}
+
+  /* ===== tilak yulduzi ===== */
+  .wstar{position:fixed;left:0;top:0;z-index:30;width:110px;height:44px;padding:0;border:0;background:none;cursor:pointer;
+    display:none;transform-origin:100% 50%;-webkit-tap-highlight-color:transparent}
+  .wstar.on{display:block}
+  .wstar .tail{position:absolute;right:14px;top:50%;width:96px;height:3px;transform:translateY(-50%);border-radius:3px;
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.9))}
+  .wstar .head{position:absolute;right:6px;top:50%;width:16px;height:16px;transform:translateY(-50%);border-radius:50%;
+    background:radial-gradient(circle,#fff 0 35%,rgba(255,236,170,.9) 50%,rgba(255,236,170,0) 72%);
+    box-shadow:0 0 18px 6px rgba(255,240,190,.75)}
+  .wmodal{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:20px;background:rgba(6,10,26,.55);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  .wmodal[hidden]{display:none}
+  .wcard{width:100%;max-width:440px;padding:26px 22px;text-align:center;animation:pop .35s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes pop{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}
+  .wcard textarea{margin:6px 0 18px;text-align:left}
+
   /* tutun va bulutlar */
   .puff{position:absolute;width:2.6%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
     background:radial-gradient(circle,rgba(245,247,255,.95),rgba(225,232,255,.45) 50%,rgba(225,232,255,0) 72%);
@@ -354,6 +387,7 @@
   <img id="bgimg" alt="">
   <div id="clouds"></div>
   <div id="smoke"></div>
+  <canvas id="snowName"></canvas>
   <div id="lights"></div>
   <div class="santa" id="santa">
     <svg viewBox="0 0 100 130">
@@ -678,6 +712,28 @@
 <button class="music" id="music" hidden aria-label="Musiqa">🔇</button>
 <div class="toast" id="toast"></div>
 
+<!-- Muzlagan oyna (kirishda) -->
+<div class="frost" id="frost" hidden>
+  <canvas id="frostCv"></canvas>
+  <div class="frost-hint">Oynani arting ❄️<small>Barmog'ingiz yoki sichqoncha bilan surting</small></div>
+  <button class="frost-skip" id="frostSkip">O'tkazib yuborish</button>
+</div>
+
+<!-- Tilak yulduzi -->
+<button class="wstar" id="wstar" aria-label="Uchar yulduz: tilak yozish uchun bosing"><i class="tail"></i><i class="head"></i></button>
+<div class="wmodal" id="wmodal" hidden role="dialog" aria-modal="true" aria-labelledby="wmTitle">
+  <div class="wcard glass">
+    <div class="emoji">🌠</div>
+    <h2 id="wmTitle">Uchar yulduzni tutdingiz!</h2>
+    <p class="lead">Tilagingizni yozing. U albatta menga yetib boradi ✨</p>
+    <textarea id="wmText" placeholder="Mening tilagim…" aria-label="Tilak matni"></textarea>
+    <div class="row">
+      <button class="btn ghost" id="wmCancel">Yopish</button>
+      <button class="btn" id="wmSave">Tilakni yuborish</button>
+    </div>
+  </div>
+</div>
+
 <script>
 /* ============================================================
    SOZLAMALAR: faqat shu yerni o'zgartiring
@@ -711,6 +767,13 @@ const CONFIG = {
   santaGround: 0.03,
   chimneys: [[0.179, 0.465]],   // tutun chiqadigan mo'ri(lar) joyi
   clouds: true,
+  // Qor ustida izlar bilan yoziladigan ism
+  snowName: "Mohlaroy ♥",
+  snowNameEvery: 50,   // necha soniyada bir qaytadan yoziladi
+  // Muzlagan oyna: kirishda ekran muz bilan qoplanadi (false = o'chirish)
+  frost: true,
+  // Tilak yulduzi: necha soniyada bir osmondan uchib o'tadi
+  wishStarEvery: 18,
 
 
   // Xat: {ism} o'rniga uning ismi qo'yiladi. Bo'sh qator = yangi abzats.
@@ -792,7 +855,7 @@ const KEY = "uchrashuv-v3";
 const MONTHS = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
 const DAYS = ["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"];
 const FLOW = ["s-intro","s-letter","s-ask","s-quiz","s-date","s-plan","s-wish","s-confirm"];
-const state = { date: "", time: CONFIG.defaultTime, acts: [], custom: "", wish: "", quiz: [], scratched: [] };
+const state = { date: "", time: CONFIG.defaultTime, acts: [], custom: "", wish: "", quiz: [], scratched: [], starWishes: [] };
 
 /* ---------- yordamchilar ---------- */
 function show(id){
@@ -911,6 +974,52 @@ document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", 
       });
     }
   }
+  /* ---- qor ustida izlar bilan yozilgan ism ---- */
+  function startSnowName(){
+    if (!CONFIG.snowName) return;
+    const cv = $("#snowName"), c = cv.getContext("2d");
+    let pts = [], tc = null;
+    async function prepare(){
+      try { await document.fonts.ready; } catch(_){}
+      tc = document.createElement("canvas");
+      const t = tc.getContext("2d"), font = "700 150px Caveat, Lora, Georgia, serif";
+      t.font = font; const w = Math.ceil(t.measureText(CONFIG.snowName).width) + 40;
+      tc.width = w; tc.height = 200; t.font = font; t.textBaseline = "middle"; t.fillStyle = "#000";
+      t.fillText(CONFIG.snowName, 20, 100);
+      const data = t.getImageData(0, 0, tc.width, tc.height).data, step = 8;
+      pts = [];
+      for (let y = 0; y < tc.height; y += step)
+        for (let x = 0; x < tc.width; x += step)
+          if (data[(y * tc.width + x) * 4 + 3] > 140) pts.push([x + (Math.random() - .5) * 3, y + (Math.random() - .5) * 3]);
+      pts.sort((a, b) => (a[0] + Math.random() * 10) - (b[0] + Math.random() * 10));
+    }
+    function cycle(){
+      if (!pts.length || !sw) return;
+      cv.width = Math.round(sw); cv.height = Math.round(sh);
+      cv.style.transition = "none"; cv.style.opacity = 1; c.clearRect(0, 0, cv.width, cv.height);
+      const vis = Math.max(.1, visR - visL), wT = (vis < .4 ? vis * .94 : Math.min(.32, vis * .86)) * sw;
+      const k = wT / tc.width, cx = (visL + vis / 2) * sw, cy = (vis < .4 ? 0.755 : 0.895) * sh, fl = vis < .4 ? .62 : .42;
+      const x0 = cx - wT / 2, y0 = cy - tc.height * k * fl / 2;
+      const sz = Math.max(2, sw * .0027);
+      let i = 0; const total = pts.length, dur = 7000, t0 = performance.now();
+      function step(ts){
+        const upto = Math.min(total, Math.floor((ts - t0) / dur * total));
+        for (; i < upto; i++){
+          const [px, py] = pts[i], X = x0 + px * k, Y = y0 + py * k * fl, rot = (i % 2 ? .35 : -.35);
+          c.save(); c.translate(X, Y); c.rotate(rot);
+          c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.ellipse(0, -1.2, sz * 1.1, sz * .62, 0, 0, 6.283); c.fill();
+          c.fillStyle = "rgba(38,50,100,.82)";    c.beginPath(); c.ellipse(0, 0, sz, sz * .55, 0, 0, 6.283); c.fill();
+          c.restore();
+        }
+        if (i < total) requestAnimationFrame(step);
+        else setTimeout(() => { cv.style.transition = "opacity 4s ease"; cv.style.opacity = 0; }, 18000);
+      }
+      requestAnimationFrame(step);
+    }
+    prepare().then(() => {
+      whenFrostDone(() => { setTimeout(cycle, 2500); setInterval(cycle, CONFIG.snowNameEvery * 1000); });
+    });
+  }
   function walk(ts){
     if (last){
       const dt = Math.min(0.05, (ts - last) / 1000);
@@ -925,7 +1034,7 @@ document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", 
   }
   img.onload = () => {
     document.body.classList.add("has-bg");
-    makeLights(); makeSmokeClouds(); layout(); requestAnimationFrame(walk);
+    makeLights(); makeSmokeClouds(); layout(); requestAnimationFrame(walk); startSnowName();
   };
   img.onerror = () => {};                              // rasm yo'q: chizilgan multfilm qoladi
   addEventListener("resize", layout);
@@ -1179,6 +1288,7 @@ function initHome(){
   $("#when").textContent = "📅 " + prettyDate();
   const tags = $("#tags"); tags.innerHTML = "";
   planList().forEach(p => { const t = document.createElement("span"); t.className = "tag"; t.textContent = p; tags.appendChild(t); });
+  if ((state.starWishes || []).length){ const t = document.createElement("span"); t.className = "tag"; t.textContent = "🌠 Yulduz tilaklari: " + state.starWishes.length; tags.appendChild(t); }
 
   // teskari sanoq
   clearInterval(tick);
@@ -1224,6 +1334,7 @@ function renderSecret(){
 function message(){
   let m = "Salom! Men tanladim ❄️\n\n📅 " + prettyDate() + "\n\n🎯 Reja:\n" + planList().map(p => "  • " + p).join("\n");
   if (state.wish.trim()) m += "\n\n🌟 2027-yilga tilagim:\n" + state.wish.trim();
+  if ((state.starWishes || []).length) m += "\n\n🌠 Uchar yulduzga aytgan tilaklarim:\n" + state.starWishes.map(w => "  • " + w).join("\n");
   const qa = state.quiz.filter(Boolean);
   if (qa.length) m += "\n\n🧩 Viktorina javoblarim:\n" + qa.map(x => "  • " + x.q + " " + x.a).join("\n");
   return m;
@@ -1373,15 +1484,138 @@ function fireworks(n){
     setTimeout(() => burst(innerWidth * (.15 + Math.random() * .7), innerHeight * (.15 + Math.random() * .4)), i * 380);
 }
 
+/* ---------- muzlagan oyna ---------- */
+let frostDone = true; const frostWaiters = [];
+function whenFrostDone(fn){ if (frostDone) fn(); else frostWaiters.push(fn); }
+function startFrost(){
+  if (!CONFIG.frost) return;
+  frostDone = false;
+  const fr = $("#frost"), cv = $("#frostCv"), c = cv.getContext("2d");
+  fr.hidden = false; document.body.classList.add("frosted");
+  let W = 0, H = 0, last = null, moves = 0, finished = false;
+  function paint(){
+    W = cv.width = innerWidth; H = cv.height = innerHeight;
+    const g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "rgba(206,220,243,.96)"); g.addColorStop(.5, "rgba(228,236,250,.95)"); g.addColorStop(1, "rgba(200,214,240,.97)");
+    c.globalCompositeOperation = "source-over"; c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < W * H / 260; i++){            // muz donachalari
+      c.fillStyle = Math.random() < .6 ? "rgba(255,255,255," + (.25 + Math.random() * .5) + ")" : "rgba(150,170,215," + (.12 + Math.random() * .2) + ")";
+      c.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 1.5, 1 + Math.random() * 1.5);
+    }
+    c.strokeStyle = "rgba(255,255,255,.55)"; c.lineCap = "round";
+    function fern(x, y, ang, len, depth){            // muz naqshlari
+      if (depth > 4 || len < 6) return;
+      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+      c.lineWidth = Math.max(.5, 2.2 - depth * .45); c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
+      const n = 3 + Math.floor(Math.random() * 3);
+      for (let j = 1; j <= n; j++){
+        const f = j / (n + 1), bx = x + (x2 - x) * f, by = y + (y2 - y) * f;
+        fern(bx, by, ang + .9 + Math.random() * .3, len * .38, depth + 1);
+        fern(bx, by, ang - .9 - Math.random() * .3, len * .38, depth + 1);
+      }
+      fern(x2, y2, ang + (Math.random() - .5) * .6, len * .6, depth + 1);
+    }
+    const n = Math.round((W + H) / 70);
+    for (let i = 0; i < n; i++){
+      const side = i % 4, L = 60 + Math.random() * Math.min(W, H) * .28;
+      if (side === 0) fern(Math.random() * W, 0, Math.PI / 2 + (Math.random() - .5) * 1.2, L, 0);
+      if (side === 1) fern(Math.random() * W, H, -Math.PI / 2 + (Math.random() - .5) * 1.2, L, 0);
+      if (side === 2) fern(0, Math.random() * H, (Math.random() - .5) * 1.2, L, 0);
+      if (side === 3) fern(W, Math.random() * H, Math.PI + (Math.random() - .5) * 1.2, L, 0);
+    }
+  }
+  paint();
+  const R0 = () => Math.max(38, Math.min(W, H) * .075);
+  function wipe(x, y){
+    c.globalCompositeOperation = "destination-out";
+    const r = R0(), pts = last ? Math.ceil(Math.hypot(x - last[0], y - last[1]) / (r * .3)) : 1;
+    for (let i = 1; i <= pts; i++){
+      const px = last ? last[0] + (x - last[0]) * i / pts : x, py = last ? last[1] + (y - last[1]) * i / pts : y;
+      const g = c.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(.6, "rgba(0,0,0,.85)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(px, py, r, 0, 6.283); c.fill();
+    }
+    last = [x, y];
+    fr.classList.add("touched");
+    if (++moves % 10 === 0) check();
+  }
+  function check(){
+    if (finished) return;
+    const d = c.getImageData(0, 0, W, H).data; let clear = 0, tot = 0;
+    for (let i = 3; i < d.length; i += 4 * 23){ tot++; if (d[i] < 60) clear++; }
+    if (clear / tot > .5) finish();
+  }
+  function finish(){
+    if (finished) return; finished = true;
+    fr.classList.add("gone"); document.body.classList.remove("frosted");
+    burst(innerWidth / 2, innerHeight * .42);
+    setTimeout(() => { fr.hidden = true; }, 1100);
+    frostDone = true; frostWaiters.splice(0).forEach(f => f());
+  }
+  fr.addEventListener("pointerdown", e => { if (e.target.id === "frostSkip") return; last = null; try { fr.setPointerCapture(e.pointerId); } catch(_){} wipe(e.clientX, e.clientY); });
+  fr.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "mouse") wipe(e.clientX, e.clientY); });
+  fr.addEventListener("pointerup", () => { last = null; check(); });
+  fr.addEventListener("pointerleave", () => { last = null; });
+  $("#frostSkip").onclick = finish;
+  addEventListener("keydown", e => { if (!finished && (e.key === "Enter" || e.key === "Escape")) finish(); });
+  addEventListener("resize", () => { if (!finished && !fr.classList.contains("touched")) paint(); });
+}
+
+/* ---------- tilak yulduzi ---------- */
+(function wishStar(){
+  const btn = $("#wstar"), modal = $("#wmodal"), ta = $("#wmText");
+  let flying = false, raf = 0, pos = [0, 0], lastFocus = null;
+  function fly(){
+    if (flying || !frostDone || !modal.hidden || document.hidden) return;
+    flying = true;
+    const W = innerWidth, H = innerHeight;
+    const x1 = W * (.08 + Math.random() * .45), y1 = H * (.05 + Math.random() * .14);
+    const x2 = x1 + W * (.28 + Math.random() * .12), y2 = y1 + H * (.1 + Math.random() * .06);
+    const ang = Math.atan2(y2 - y1, x2 - x1), dur = 3400, t0 = performance.now();
+    btn.classList.add("on");
+    function step(ts){
+      const f = Math.min(1, (ts - t0) / dur), e = f;
+      pos = [x1 + (x2 - x1) * e, y1 + (y2 - y1) * e];
+      btn.style.transform = "translate(" + (pos[0] - 110) + "px," + (pos[1] - 22) + "px) rotate(" + ang + "rad)";
+      btn.style.opacity = f < .12 ? f / .12 : f > .85 ? (1 - f) / .15 : 1;
+      if (f < 1) raf = requestAnimationFrame(step); else { btn.classList.remove("on"); flying = false; }
+    }
+    raf = requestAnimationFrame(step);
+  }
+  btn.onclick = () => {
+    cancelAnimationFrame(raf); btn.classList.remove("on"); flying = false;
+    burst(pos[0], pos[1]); burst(pos[0], pos[1]);
+    lastFocus = document.activeElement; ta.value = "";
+    modal.hidden = false; setTimeout(() => ta.focus(), 50);
+  };
+  function close(){ modal.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  $("#wmCancel").onclick = close;
+  modal.addEventListener("click", e => { if (e.target === modal) close(); });
+  modal.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  $("#wmSave").onclick = () => {
+    const v = ta.value.trim();
+    if (!v){ ta.focus(); return; }
+    state.starWishes = state.starWishes || []; state.starWishes.push(v); save();
+    close(); toast("Tilagingiz yulduzga yetib bordi ✨"); fireworks(3);
+    if ($("#s-home").classList.contains("active")) initHome();
+  };
+  setTimeout(() => whenFrostDone(() => {          // muzlagan oyna yopilgandan keyin boshlanadi
+    setTimeout(() => { fly(); setTimeout(() => toast("Uchar yulduzni ko'rsangiz, bosing 🌠"), 600); }, 6000);
+    setInterval(fly, CONFIG.wishStarEvery * 1000);
+  }), 0);
+})();
+
 /* ---------- boshlash ---------- */
 const saved = load();
 if (saved && saved.date){
   Object.assign(state, saved);
-  state.scratched = state.scratched || []; state.quiz = state.quiz || []; state.wish = state.wish || "";
+  state.scratched = state.scratched || []; state.quiz = state.quiz || []; state.wish = state.wish || ""; state.starWishes = state.starWishes || [];
   calTo(state.date); renderTime(); renderActs(); custom.value = state.custom; checkPlan(); wish.value = state.wish;
   show("s-home"); initHome();
 } else {
+  if (saved && Array.isArray(saved.starWishes)) state.starWishes = saved.starWishes;
   show("s-intro");
+  startFrost();
 }
 </script>
 </body>
